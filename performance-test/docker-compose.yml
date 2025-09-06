@@ -1,0 +1,50 @@
+services:
+  jmeter:
+    build: .
+    container_name: jmeter
+    volumes:
+      - ./:/test
+    environment:
+      - JVM_ARGS=-Xms512m -Xmx1g -XX:MaxMetaspaceSize=256m -Djava.rmi.server.hostname=jmeter -Dcom.sun.management.jmxremote -Dcom.sun.management.jmxremote.port=9999 -Dcom.sun.management.jmxremote.ssl=false -Dcom.sun.management.jmxremote.authenticate=false
+    ports:
+      - "9999:9999"
+    networks:
+      - perf-network
+    tty: true
+    stdin_open: true
+    command: -n -t /test/amazon_test_plan.jmx -l /test/results/results.jtl -e -o /test/results/dashboard
+
+  influxdb:
+    image: influxdb:1.8
+    ports:
+      - "8086:8086"
+    environment:
+      - INFLUXDB_DB=jmeter
+      - INFLUXDB_ADMIN_USER=admin
+      - INFLUXDB_ADMIN_PASSWORD=admin
+    volumes:
+      - influxdb-data:/var/lib/influxdb
+    networks:
+      - perf-network
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - influxdb
+    networks:
+      - perf-network
+
+networks:
+  perf-network:
+    driver: bridge
+
+volumes:
+  influxdb-data:
+  grafana-data:

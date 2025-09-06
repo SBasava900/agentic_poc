@@ -1,0 +1,60 @@
+from playwright.sync_api import Page, expect
+import time
+from typing import List
+import pytest
+
+class FlipkartAutomation:
+    def __init__(self, page: Page):
+        self.page = page
+        self.base_url = "https://www.flipkart.com"
+
+    def navigate_to_home(self):
+        """Navigate to Flipkart homepage"""
+        self.page.goto(self.base_url)
+        # Handle login popup if it appears
+        try:
+            close_button = self.page.locator("button[class='_2KpZ6l _2doB4z']")
+            if close_button.is_visible():
+                close_button.click()
+        except:
+            pass
+
+    def search_product(self, product_name: str):
+        """Search for a product"""
+        search_box = self.page.locator("input[name='q']")
+        search_box.fill(product_name)
+        search_box.press("Enter")
+        self.page.wait_for_load_state("networkidle")
+
+    def get_product_titles(self) -> List[str]:
+        """Get list of product titles from search results"""
+        product_elements = self.page.locator("div._4rR01T")
+        return [element.inner_text() for element in product_elements.all()]
+
+    def get_product_prices(self) -> List[str]:
+        """Get list of product prices from search results"""
+        price_elements = self.page.locator("div._30jeq3")
+        return [element.inner_text() for element in price_elements.all()]
+
+    def apply_filter(self, filter_type: str, filter_value: str):
+        """Apply filter to search results"""
+        # Implementation depends on specific filter requirements
+        pass
+
+@pytest.fixture
+def flipkart(page: Page) -> FlipkartAutomation:
+    return FlipkartAutomation(page)
+
+def test_search_product(flipkart: FlipkartAutomation):
+    """Test basic product search functionality"""
+    flipkart.navigate_to_home()
+    flipkart.search_product("laptop")
+    titles = flipkart.get_product_titles()
+    assert len(titles) > 0, "No products found"
+
+def test_product_prices(flipkart: FlipkartAutomation):
+    """Test product prices are displayed"""
+    flipkart.navigate_to_home()
+    flipkart.search_product("mobile")
+    prices = flipkart.get_product_prices()
+    assert len(prices) > 0, "No prices found"
